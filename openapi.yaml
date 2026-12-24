@@ -1,0 +1,208 @@
+openapi: 3.1.0
+info:
+  title: User API
+  version: 1.0.0
+  description: >-
+    OpenAPI description of the Flask HTTP endpoints implemented in api.py.
+servers:
+  - url: http://127.0.0.1:8080
+    description: Local development server
+paths:
+  /adduser:
+    post:
+      operationId: addUser
+      summary: Create a user
+      description: >-
+        Creates a user after trimming leading and trailing whitespace from name.
+        Unknown request properties are ignored by the current implementation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+            example:
+              name: Anna
+      responses:
+        '201':
+          description: User created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 1
+                name: Anna
+        '400':
+          description: The body is not a JSON object or name is missing, invalid, or blank.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: Request body must be a JSON object
+        '500':
+          description: An unhandled server or database error occurred.
+
+  /user/{uid}:
+    get:
+      operationId: getUser
+      summary: Get a user by ID
+      parameters:
+        - name: uid
+          in: path
+          required: true
+          description: Integer user ID.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+      responses:
+        '200':
+          description: User found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 1
+                name: Anna
+        '404':
+          description: No user exists for this ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: notfound
+        '500':
+          description: An unhandled server or database error occurred.
+
+  /activate/{uid}:
+    get:
+      operationId: activateUser
+      summary: Add a user ID to the active list
+      description: >-
+        Adds the supplied ID to an in-memory list and retains at most the three
+        most recently activated IDs. The list is reset when the server restarts.
+      parameters:
+        - name: uid
+          in: path
+          required: true
+          description: User ID represented as a path string.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: User ID added to the active list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivationResult'
+              example:
+                status: active
+                active:
+                  - '1'
+        '500':
+          description: An unhandled server error occurred.
+
+  /slow:
+    get:
+      operationId: getSlowCalculation
+      summary: Get the arithmetic calculation result
+      description: Returns the sum of i multiplied by j for i from 1 to 999999 and j from 0 to 99.
+      responses:
+        '200':
+          description: Calculation completed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalculationResult'
+              example:
+                result: 2474997525000000
+
+  /wrong:
+    get:
+      operationId: getExampleResponse
+      summary: Get a sample response
+      responses:
+        '200':
+          description: Sample JSON response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExampleResponse'
+              example:
+                msg: ok
+                data: 10
+
+components:
+  schemas:
+    CreateUserRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: Must contain at least one non-whitespace character.
+      additionalProperties: true
+
+    User:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: SQLite row ID.
+        name:
+          type: string
+
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+
+    ActivationResult:
+      type: object
+      required:
+        - status
+        - active
+      properties:
+        status:
+          type: string
+          const: active
+        active:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+
+    CalculationResult:
+      type: object
+      required:
+        - result
+      properties:
+        result:
+          type: integer
+          format: int64
+
+    ExampleResponse:
+      type: object
+      required:
+        - msg
+        - data
+      properties:
+        msg:
+          type: string
+          const: ok
+        data:
+          type: integer
+          const: 10
